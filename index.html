@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta al Técnico PRL</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #ECE5DD;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 11px;
+  }
+
+  /* Header */
+  .chat-header {
+    background: #075E54;
+    color: white;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    flex-shrink: 0;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    background: #25D366;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .header-info .name {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .header-info .status {
+    font-size: 9px;
+    color: #B2DFDB;
+  }
+
+  /* Messages area */
+  .chat-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 8px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c8b9a8' fill-opacity='0.18'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .chat-body::-webkit-scrollbar { width: 3px; }
+  .chat-body::-webkit-scrollbar-track { background: transparent; }
+  .chat-body::-webkit-scrollbar-thumb { background: #B2DFDB; border-radius: 4px; }
+
+  /* Bubbles */
+  .bubble {
+    max-width: 84%;
+    padding: 6px 8px 4px;
+    border-radius: 7px;
+    font-size: 11px;
+    line-height: 1.45;
+    position: relative;
+    animation: popIn 0.22s ease;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92) translateY(4px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .bubble-bot {
+    background: #ffffff;
+    align-self: flex-start;
+    border-top-left-radius: 2px;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    color: #1a1a1a;
+  }
+
+  .bubble-bot::before {
+    content: '';
+    position: absolute;
+    left: -6px; top: 0;
+    border-width: 0 6px 6px 0;
+    border-style: solid;
+    border-color: transparent #ffffff transparent transparent;
+  }
+
+  .bubble-user {
+    background: #DCF8C6;
+    align-self: flex-end;
+    border-top-right-radius: 2px;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    color: #1a1a1a;
+  }
+
+  .bubble-user::after {
+    content: '';
+    position: absolute;
+    right: -6px; top: 0;
+    border-width: 0 0 6px 6px;
+    border-style: solid;
+    border-color: transparent transparent transparent #DCF8C6;
+  }
+
+  .bubble-time {
+    font-size: 9px;
+    color: #8a8a8a;
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  /* Typing indicator */
+  .typing {
+    display: none;
+    align-self: flex-start;
+    background: white;
+    border-radius: 7px;
+    border-top-left-radius: 2px;
+    padding: 8px 12px;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+  }
+
+  .typing.visible { display: flex; gap: 3px; align-items: center; }
+
+  .typing span {
+    width: 6px; height: 6px;
+    background: #aaa;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); }
+  }
+
+  /* Question buttons grid */
+  .btn-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-top: 7px;
+  }
+
+  .q-btn {
+    background: #075E54;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 5px 3px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .q-btn:hover { background: #128C7E; transform: scale(1.05); }
+  .q-btn:active { transform: scale(0.97); }
+  .q-btn:disabled { background: #ccc; cursor: default; transform: none; }
+
+  /* Answer badge */
+  .discard-badge {
+    display: inline-block;
+    background: #FF5252;
+    color: white;
+    font-weight: 700;
+    font-size: 11px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 20px;
+    margin: 0 2px;
+    vertical-align: middle;
+  }
+
+  /* Footer */
+  .chat-footer {
+    background: #F0F0F0;
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    border-top: 1px solid #ddd;
+  }
+
+  .footer-input {
+    flex: 1;
+    background: white;
+    border: none;
+    border-radius: 16px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #999;
+    font-family: 'Inter', sans-serif;
+    pointer-events: none;
+  }
+
+  .footer-mic {
+    width: 28px; height: 28px;
+    background: #075E54;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .separator {
+    text-align: center;
+    font-size: 10px;
+    color: #888;
+    background: #D1E8D1;
+    border-radius: 7px;
+    padding: 2px 8px;
+    align-self: center;
+    margin: 2px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="chat-header">
+  <div class="avatar">🦺</div>
+  <div class="header-info">
+    <div class="name">Técnico PRL</div>
+    <div class="status">En línea · Especialista en seguridad laboral</div>
+  </div>
+</div>
+
+<div class="chat-body" id="chatBody">
+  <div class="separator">Hoy</div>
+
+  <div class="bubble bubble-bot" id="welcomeBubble">
+    👋 ¡Hola! Soy tu <strong>Técnico de PRL</strong>.<br><br>
+    Puedo descartarte una respuesta incorrecta.<br><br>
+    ¿Con qué pregunta necesitas ayuda?
+    <div class="btn-grid" id="btnGrid"></div>
+    <div class="bubble-time" id="welcomeTime"></div>
+  </div>
+
+  <div class="typing" id="typingIndicator">
+    <span></span><span></span><span></span>
+  </div>
+</div>
+
+<div class="chat-footer">
+  <div class="footer-input">Selecciona una pregunta arriba...</div>
+  <div class="footer-mic">🎤</div>
+</div>
+
+<script>
+  const correctAnswers = [
+    'A','A','B','C','C','C','C','B','B','A',
+    'B','C','B','B','A','A','A','A','B','B'
+  ];
+
+  const discardOverrides = [
+    'B','C','C','B','B','A','B','C','A','C',
+    'C','B','C','A','B','B','C','C','A','A'
+  ];
+
+  const finalDiscards = correctAnswers.map((correct, i) => {
+    let d = discardOverrides[i];
+    if (d === correct) {
+      d = correct === 'A' ? 'B' : correct === 'B' ? 'C' : 'B';
+    }
+    return d;
+  });
+
+  function getTime() {
+    const now = new Date();
+    return now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  }
+
+  document.getElementById('welcomeTime').textContent = getTime();
+
+  const grid = document.getElementById('btnGrid');
+  for (let i = 1; i <= 20; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'q-btn';
+    btn.textContent = i;
+    btn.addEventListener('click', () => handleQuestion(i));
+    grid.appendChild(btn);
+  }
+
+  function handleQuestion(num) {
+    document.querySelectorAll('.q-btn').forEach(b => b.disabled = true);
+
+    const chatBody = document.getElementById('chatBody');
+
+    // User bubble
+    const userBubble = document.createElement('div');
+    userBubble.className = 'bubble bubble-user';
+    userBubble.innerHTML = `Pregunta <strong>${num}</strong><div class="bubble-time">${getTime()}</div>`;
+    chatBody.appendChild(userBubble);
+
+    const typing = document.getElementById('typingIndicator');
+    typing.classList.add('visible');
+    chatBody.scrollTop = chatBody.scrollHeight;
+
+    // First bot response: discard one answer
+    setTimeout(() => {
+      typing.classList.remove('visible');
+
+      const discard = finalDiscards[num - 1];
+      const remaining = ['A','B','C'].filter(o => o !== discard).join(' y ');
+
+      const botBubble = document.createElement('div');
+      botBubble.className = 'bubble bubble-bot';
+      botBubble.innerHTML = `
+        🔍 Para la <strong>Pregunta ${num}</strong>:<br><br>
+        Tras revisar la normativa, te descarto la opción
+        <span class="discard-badge">${discard}</span>
+        — no es correcta según la legislación en PRL.<br><br>
+        💡 La respuesta está entre <strong>${remaining}</strong>.
+        <div class="bubble-time">${getTime()}</div>
+      `;
+      chatBody.appendChild(botBubble);
+      chatBody.scrollTop = chatBody.scrollHeight;
+
+      // Show typing again for farewell
+      typing.classList.add('visible');
+      chatBody.scrollTop = chatBody.scrollHeight;
+
+      // Farewell bubble
+      setTimeout(() => {
+        typing.classList.remove('visible');
+
+        const farewellBubble = document.createElement('div');
+        farewellBubble.className = 'bubble bubble-bot';
+        farewellBubble.innerHTML = `
+          🍀 ¡Mucha suerte! Ya puedes cerrar esta ventana y seguir con el juego. ¡Tú puedes! 💪
+          <div class="bubble-time">${getTime()}</div>
+        `;
+        chatBody.appendChild(farewellBubble);
+        chatBody.scrollTop = chatBody.scrollHeight;
+      }, 1400);
+
+    }, 1500);
+  }
+</script>
+</body>
+</html>
